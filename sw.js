@@ -1,4 +1,4 @@
-const CACHE='markani-v0618:'+self.registration.scope;
+const CACHE='markani-v0619:'+self.registration.scope;
 const FILES=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{if(e.data?.type==='MARKANI_ACTIVATE')e.waitUntil(self.skipWaiting())});
