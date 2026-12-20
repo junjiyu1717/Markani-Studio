@@ -1981,6 +1981,16 @@ $('focusActor').onclick=()=>{focusOriginal612();invalidate19()};$('resetCam').on
 const baseView612=viewCam6;viewCam6=function(){if(navScene!==S&&orbitMode612){orbitMode612=false;orbitButton612.textContent='회전: 제자리';orbitButton612.classList.remove('active');orbitButton612.setAttribute('aria-pressed','false')}return baseView612()};
 const basePanel612=cameraPanel17;cameraPanel17=function(p){basePanel612(p);let b=button(orbitMode612?'대상 중심 회전 → 제자리 회전':'제자리 회전 → 대상 중심 회전',()=>{if(setOrbit612(!orbitMode612))panel()});p.prepend(b)};
 
+// v0.61.3: reversible camera input axes, saved separately from projects.
+const rotatePrefs613={x:true,y:true};
+try{const a=JSON.parse(localStorage.getItem('markani.camera.rotation613')||'null');if(a){rotatePrefs613.x=typeof a.x==='boolean'?a.x:true;rotatePrefs613.y=typeof a.y==='boolean'?a.y:true}}catch(e){}
+function rotationLabel613(axis){return (axis==='x'?'좌우':'상하')+' 회전: '+(rotatePrefs613[axis]?'반전':'기존')}
+function rotationButton613(axis){const b=button(rotationLabel613(axis),()=>{rotatePrefs613[axis]=!rotatePrefs613[axis];try{localStorage.setItem('markani.camera.rotation613',JSON.stringify(rotatePrefs613))}catch(e){};document.querySelectorAll('[data-rotate613="'+axis+'"]').forEach(el=>{el.textContent=rotationLabel613(axis);el.setAttribute('aria-pressed',String(rotatePrefs613[axis]))});msg(rotationLabel613(axis))});b.dataset.rotate613=axis;b.setAttribute('aria-pressed',String(rotatePrefs613[axis]));return b}
+cameraBox51.prepend(rotationButton613('x'),rotationButton613('y'));
+const rotationStyle613=document.createElement('style');rotationStyle613.textContent='#cameraBox51{max-height:calc(100dvh - 105px);overflow-y:auto;overscroll-behavior:contain}';document.head.append(rotationStyle613);
+const beforeOrbit613=orbit6;orbit6=function(dx,dy){return beforeOrbit613(rotatePrefs613.x?-dx:dx,rotatePrefs613.y?-dy:dy)};
+const beforePanel613=cameraPanel17;cameraPanel17=function(p){beforePanel613(p);let r=document.createElement('div');r.className='line';r.append(rotationButton613('x'),rotationButton613('y'));p.prepend(r)};
+
 // v0.61.1 web startup compatibility.
 if(document.querySelector('meta[name="markani-pwa"]')&&(navigator.maxTouchPoints>0||/Android/i.test(navigator.userAgent)||new URLSearchParams(location.search).has('safe')))gpuPref35='canvas';
 const compat611=document.createElement('style');compat611.textContent='#rotateGate12:not([hidden]){display:flex!important}#rotateGate12[hidden]{display:none!important}';document.head.append(compat611);
