@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "마크 애니 스튜디오",
+  "short_name": "마크 애니",
+  "description": "가로형 3D 애니메이션 제작기 v0.61",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101d2c",
+  "theme_color": "#101d2c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
