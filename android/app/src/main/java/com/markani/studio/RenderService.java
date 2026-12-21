@@ -15,16 +15,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class RenderService extends Service {
     static final AtomicBoolean busy=new AtomicBoolean(false);
     static volatile String status="대기 중";
-    static final String CHANNEL="markani_render";
+    static final String CHANNEL="markani_render", COMPLETE_CHANNEL="markani_render_complete";
     Handler main=new Handler(Looper.getMainLooper()); WebView renderer; Presentation presentation; VirtualDisplay display; ImageReader images; HandlerThread drainThread;
     PowerManager.WakeLock wake; OutputWriter writer; File job; boolean finishing; long lastUpdate;
     @Override public IBinder onBind(Intent i){return null;}
     @Override public void onCreate(){super.onCreate();writer=new OutputWriter(this);job=new File(getFilesDir(),"render-job.json");
-        NotificationManager nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel(CHANNEL,"영상 렌더링",NotificationManager.IMPORTANCE_LOW));
+        NotificationManager nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel(CHANNEL,"영상 렌더링",NotificationManager.IMPORTANCE_LOW));nm.createNotificationChannel(new NotificationChannel(COMPLETE_CHANNEL,"영상 완료",NotificationManager.IMPORTANCE_DEFAULT));
     }
     Notification notice(String message,int progress,boolean done){
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder n=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle("마크 애니 스튜디오").setContentText(message).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!done).setAutoCancel(done);
+        Notification.Builder n=new Notification.Builder(this,done?COMPLETE_CHANNEL:CHANNEL).setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle("마크 애니 스튜디오").setContentText(message).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!done).setAutoCancel(done);
         if(!done){n.setProgress(100,Math.max(0,progress),progress<0);PendingIntent cancel=PendingIntent.getService(this,2,new Intent(this,RenderService.class).setAction("cancel"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);n.addAction(new Notification.Action.Builder(null,"출력 취소",cancel).build());}
         return n.build();
     }
@@ -54,10 +54,10 @@ public class RenderService extends Service {
         return START_NOT_STICKY;
     }
     void report(String s,int p){if(finishing)return;status=s;long now=SystemClock.elapsedRealtime();if(now-lastUpdate>500||p==100){lastUpdate=now;try{getSystemService(NotificationManager.class).notify(90,notice(s,p,false));}catch(Exception ignored){}}}
-    void end(String message,boolean ok){if(finishing)return;finishing=true;status=message;busy.set(false);writer.abort();job.delete();stopForeground(STOP_FOREGROUND_REMOVE);try{getSystemService(NotificationManager.class).notify(91,notice(message,100,true));}catch(Exception ignored){}stopSelf();}
+    void end(String message,boolean ok){if(finishing)return;finishing=true;status=message;writer.abort();job.delete();stopForeground(STOP_FOREGROUND_REMOVE);try{getSystemService(NotificationManager.class).notify(91,notice(message,100,true));}catch(Exception ignored){}stopSelf();}
     @Override public void onTimeout(int startId,int type){end("안드로이드 출력 시간 제한 도달",false);}
-    @Override public void onDestroy(){if(renderer!=null){renderer.removeJavascriptInterface("MarkaniNative");if(presentation!=null)presentation.dismiss();renderer.destroy();renderer=null;}if(display!=null)display.release();if(images!=null)images.close();if(drainThread!=null)drainThread.quitSafely();if(wake!=null&&wake.isHeld())wake.release();if(writer!=null)writer.abort();if(!finishing){status="출력 중단됨";busy.set(false);}super.onDestroy();}
-    class Bridge{
+    @Override public void onDestroy(){if(renderer!=null){renderer.removeJavascriptInterface("MarkaniNative");if(presentation!=null)presentation.dismiss();renderer.destroy();renderer=null;}if(display!=null)display.release();if(images!=null)images.close();if(drainThread!=null)drainThread.quitSafely();if(wake!=null&&wake.isHeld())wake.release();if(writer!=null)writer.abort();if(!finishing){status="출력 중단됨";}busy.set(false);super.onDestroy();}
+    public class Bridge{
         @JavascriptInterface public String role(){return "renderer";}
         @JavascriptInterface public String getJob(){try{return new String(java.nio.file.Files.readAllBytes(job.toPath()),StandardCharsets.UTF_8);}catch(Exception e){return "";}}
         @JavascriptInterface public void progress(int p,String s){main.post(()->report(s,p));}
