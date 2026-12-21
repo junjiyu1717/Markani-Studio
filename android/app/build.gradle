@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.markani.studio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.markani.studio'
+        minSdk 29
+        targetSdk 35
+        versionCode 63301
+        versionName '0.63.3-beta1'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDir layout.buildDirectory.dir('generated/studioAssets') } }
+}
+def bundleStudio = tasks.register('bundleStudio', Copy) {
+    from(rootProject.projectDir.parentFile) { include 'index.html', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest' }
+    from('src/studio') { include 'android-bridge.js' }
+    into(layout.buildDirectory.dir('generated/studioAssets'))
+}
+tasks.named('preBuild').configure { dependsOn(bundleStudio) }
